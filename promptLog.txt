@@ -1,0 +1,10 @@
+Think about the following requirement.
+
+I need a graph of temperature at a location over the past year
+- I should get average temperature per day at location(lat,long)
+- I need to see the trend for one year
+- create a jupiter notebook
+- make a readme teaching a novice python due to call it
+
+Make a tech plan and document in techPlan.md
+
