@@ -8,3 +8,28 @@ I need a graph of temperature at a location over the past year
 
 Make a tech plan and document in techPlan.md
 
+====
+
+
+Think about the following requirement.
+
+I need a graph of temperature trends at two locations over a year
+- I should get average temperature per day at location(lat,long)
+- I need to see the trend for one year
+- create a jupiter notebook
+
+Compare temperature trends between the following locations
+
+# locationA
+- lat1 = 28.827148460966676
+- long1 = -81.31504778671528
+
+# locationB
+- lat1 = 28.82614550873511, 
+- lat2 = -81.31883762376361
+
+Make a new python notebook.
+
+Make a tech plan and document in techPlan2.md
+
+

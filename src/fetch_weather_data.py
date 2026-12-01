@@ -5,10 +5,12 @@ This module provides functions to retrieve daily average, minimum, and maximum
 temperatures for any location using latitude and longitude coordinates.
 """
 
+import time
+
 import requests
 import pandas as pd
 from datetime import datetime, timedelta
-from typing import Tuple, Optional
+from typing import Dict, Tuple, Optional
 
 
 def fetch_annual_temperature(
@@ -69,11 +71,16 @@ def fetch_annual_temperature(
         "temperature_unit": "celsius"
     }
     
-    try:
-        response = requests.get(base_url, params=params, timeout=10)
-        response.raise_for_status()  # Raise exception for bad status codes
-    except requests.RequestException as e:
-        raise requests.RequestException(f"Failed to fetch data from API: {e}")
+    max_attempts = 3
+    for attempt in range(1, max_attempts + 1):
+        try:
+            response = requests.get(base_url, params=params, timeout=30)
+            response.raise_for_status()  # Raise exception for bad status codes
+            break
+        except requests.RequestException as e:
+            if attempt == max_attempts:
+                raise requests.RequestException(f"Failed to fetch data from API: {e}")
+            time.sleep(2 * attempt)
     
     data = response.json()
     
@@ -95,6 +102,24 @@ def fetch_annual_temperature(
     df.set_index("date", inplace=True)
     
     return df
+
+
+def fetch_both_locations(
+    location_a: Tuple[float, float],
+    location_b: Tuple[float, float],
+    year: Optional[int] = None,
+    timezone: str = "UTC",
+) -> Dict[str, pd.DataFrame]:
+    """
+    Fetch annual temperature data for two (latitude, longitude) locations.
+
+    Returns:
+        dict: {"location_a": DataFrame, "location_b": DataFrame}
+    """
+    return {
+        "location_a": fetch_annual_temperature(*location_a, year=year, timezone=timezone),
+        "location_b": fetch_annual_temperature(*location_b, year=year, timezone=timezone),
+    }
 
 
 def get_location_info(latitude: float, longitude: float) -> dict:

@@ -227,3 +227,50 @@ def clean_data(df: pd.DataFrame, method: str = "interpolate") -> pd.DataFrame:
         df_copy = df_copy.dropna()
     
     return df_copy
+
+
+def merge_location_data(df_a: pd.DataFrame, df_b: pd.DataFrame) -> pd.DataFrame:
+    """
+    Merge two single-location DataFrames on date.
+
+    Columns are suffixed with _a / _b (e.g. temperature_avg_a). Only dates
+    present in both DataFrames are kept.
+    """
+    return df_a.add_suffix("_a").join(df_b.add_suffix("_b"), how="inner")
+
+
+def calculate_comparison_metrics(merged_df: pd.DataFrame, windows: list = [7, 30]) -> pd.DataFrame:
+    """
+    Add the daily difference (B - A) and moving averages for both locations.
+    """
+    df = merged_df.copy()
+    df["difference"] = df["temperature_avg_b"] - df["temperature_avg_a"]
+    for w in windows:
+        for loc in ("a", "b"):
+            df[f"ma_{w}_{loc}"] = df[f"temperature_avg_{loc}"].rolling(w, center=True, min_periods=1).mean()
+        df[f"difference_ma_{w}"] = df["difference"].rolling(w, center=True, min_periods=1).mean()
+    return df
+
+
+def get_location_statistics(df: pd.DataFrame, location_name: str) -> Dict[str, float]:
+    """
+    Summary statistics for one location (single-location DataFrame with
+    temperature_avg / temperature_min / temperature_max columns).
+    """
+    avg = df["temperature_avg"]
+    x = np.arange(len(avg))
+    slope_per_day = np.polyfit(x, avg.values, 1)[0]
+    return {
+        "location": location_name,
+        "mean_temp_c": avg.mean(),
+        "median_temp_c": avg.median(),
+        "std_dev_c": avg.std(),
+        "coef_variation_pct": avg.std() / abs(avg.mean()) * 100 if avg.mean() else np.nan,
+        "warmest_day": avg.idxmax().date(),
+        "warmest_day_c": avg.max(),
+        "coldest_day": avg.idxmin().date(),
+        "coldest_day_c": avg.min(),
+        "record_high_c": df["temperature_max"].max(),
+        "record_low_c": df["temperature_min"].min(),
+        "trend_c_per_month": slope_per_day * 30,
+    }
